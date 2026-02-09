@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, jsonify
+from flask import Flask, request, jsonify, render_template
 from flask_cors import CORS
 import requests
 import os
@@ -17,26 +17,28 @@ def home():
 
 @app.route("/chat", methods=["POST"])
 def chat():
-    data = request.get_json()
-    user_message = data.get("message", "")
-
-    if not user_message:
-        return jsonify({"reply": "Please type something."})
-
-    headers = {
-        "Authorization": f"Bearer {OPENROUTER_API_KEY}",
-        "Content-Type": "application/json"
-    }
-
-    payload = {
-        "model": "openai/gpt-3.5-turbo",
-        "messages": [
-            {"role": "system", "content": "You are a helpful AI assistant."},
-            {"role": "user", "content": user_message}
-        ]
-    }
-
     try:
+        data = request.get_json()
+        user_message = data.get("message", "").strip()
+
+        if not user_message:
+            return jsonify({"reply": "Please type something."})
+
+        headers = {
+            "Authorization": f"Bearer {OPENROUTER_API_KEY}",
+            "Content-Type": "application/json",
+            "HTTP-Referer": "https://github.com/sandhya-9740/AI-1",
+            "X-Title": "AI Chatbot"
+        }
+
+        payload = {
+            "model": "mistralai/mistral-7b-instruct",
+            "messages": [
+                {"role": "system", "content": "You are a helpful AI assistant."},
+                {"role": "user", "content": user_message}
+            ]
+        }
+
         response = requests.post(
             "https://openrouter.ai/api/v1/chat/completions",
             headers=headers,
@@ -45,12 +47,16 @@ def chat():
         )
 
         result = response.json()
-        reply = result["choices"][0]["message"]["content"]
 
+        if "choices" not in result:
+            return jsonify({"reply": "AI error. Check API key or quota."})
+
+        reply = result["choices"][0]["message"]["content"]
         return jsonify({"reply": reply})
 
     except Exception as e:
-        return jsonify({"reply": "AI server error. Please try again."})
+        print("ERROR:", e)
+        return jsonify({"reply": "Server error. Try again later."})
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000)
