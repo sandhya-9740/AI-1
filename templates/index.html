@@ -3,101 +3,89 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Pro AI Chat</title>
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<title>AI HR Chatbot</title>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 
 <div class="container">
 
-    <!-- Sidebar -->
-    <div class="sidebar">
-        <h1>AI Chat</h1>
-        <p class="pro-text">Pro Version</p>
+  <div class="sidebar">
+    <h1>AI HR Bot</h1>
+    <p class="pro-text">Professional Assistant</p>
 
-        <div class="ai-face">
-            <div class="face">
-                <div class="eyes">
-                    <div class="eye"></div>
-                    <div class="eye"></div>
-                </div>
-                <div class="mouth"></div>
-            </div>
+    <div class="ai-face">
+      <div class="face">
+        <div class="eyes">
+          <div class="eye"></div>
+          <div class="eye"></div>
         </div>
+        <div class="mouth"></div>
+      </div>
     </div>
+  </div>
 
-    <!-- Chat Section -->
-    <div class="chat-section">
-        <div id="chat-box"></div>
-        <div class="input-area">
-            <input type="text" id="message" placeholder="Ask me anything...">
-            <button id="sendBtn" onclick="sendMessage()">Send</button>
-        </div>
+  <div class="chat-section">
+    <div id="chat-box"></div>
+
+    <div class="input-area">
+      <input type="text" id="message" placeholder="Ask HR related questions...">
+      <button onclick="sendMessage()">Send</button>
     </div>
+  </div>
 
 </div>
 
 <script>
+const BACKEND_URL = "https://ai-1-ajor.onrender.com/chat";
+
 function startSpeaking(){
-    document.querySelector('.ai-face .face').classList.add('speaking');
+  document.querySelector('.face').classList.add('speaking');
 }
 function stopSpeaking(){
-    document.querySelector('.ai-face .face').classList.remove('speaking');
+  document.querySelector('.face').classList.remove('speaking');
 }
 
 async function sendMessage(){
-    const input = document.getElementById("message");
-    const chatBox = document.getElementById("chat-box");
-    const sendBtn = document.getElementById("sendBtn");
-    const text = input.value.trim();
-    if(!text) return;
+  const input = document.getElementById("message");
+  const chatBox = document.getElementById("chat-box");
+  const text = input.value.trim();
+  if(!text) return;
 
-    chatBox.innerHTML += `<div class="message user">${text}</div>`;
-    input.value = "";
+  chatBox.innerHTML += `<div class="message user">${text}</div>`;
+  input.value = "";
+  chatBox.scrollTop = chatBox.scrollHeight;
+
+  const loaderId = "loader-" + Date.now();
+  chatBox.innerHTML += `
+    <div class="message bot" id="${loaderId}">
+      <div class="typing"><span></span><span></span><span></span></div>
+    </div>`;
+  chatBox.scrollTop = chatBox.scrollHeight;
+
+  startSpeaking();
+
+  try {
+    const res = await fetch(BACKEND_URL, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ message: text })
+    });
+
+    const data = await res.json();
+    document.getElementById(loaderId).remove();
+    stopSpeaking();
+
+    chatBox.innerHTML += `<div class="message bot">${data.reply}</div>`;
     chatBox.scrollTop = chatBox.scrollHeight;
 
-    sendBtn.classList.add("sending");
-    sendBtn.innerText = "Sending...";
-
-    // Loader animation
-    const loaderId = "loader-" + Date.now();
-    chatBox.innerHTML += `
-        <div class="message bot" id="${loaderId}">
-            <div class="typing">
-                <span></span><span></span><span></span>
-            </div>
-        </div>
-    `;
-    chatBox.scrollTop = chatBox.scrollHeight;
-
-    startSpeaking();
-
-    try{
-        const res = await fetch("/chat", {
-            method: "POST",
-            headers: {"Content-Type": "application/json"},
-            body: JSON.stringify({message: text})
-        });
-        const data = await res.json();
-
-        document.getElementById(loaderId).remove();
-        stopSpeaking();
-
-        if(data.reply){
-            chatBox.innerHTML += `<div class="message bot">${data.reply}</div>`;
-        } else {
-            chatBox.innerHTML += `<div class="message bot">Error: ${JSON.stringify(data.error)}</div>`;
-        }
-        chatBox.scrollTop = chatBox.scrollHeight;
-    } catch(err){
-        document.getElementById(loaderId).remove();
-        stopSpeaking();
-        chatBox.innerHTML += `<div class="message bot">Server error</div>`;
-    }
-
-    sendBtn.classList.remove("sending");
-    sendBtn.innerText = "Send";
+  } catch (err) {
+    document.getElementById(loaderId).remove();
+    stopSpeaking();
+    chatBox.innerHTML += `<div class="message bot">Server error</div>`;
+  }
 }
 </script>
+
 </body>
 </html>
